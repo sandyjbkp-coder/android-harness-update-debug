@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
     versionCatalogs {
         create("libs") {
-            from("gradle.properties")
+            from(file("gradle.properties"))
         }
     }
 }
