@@ -5,11 +5,19 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
 dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         mavenCentral()
     }
+    versionCatalogs {
+        create("libs") {
+            from("gradle.properties")
+        }
+    }
 }
-rootProject.name = "AndroidHarness"
+
+rootProject.name = "SampleApp"
 include(":app")

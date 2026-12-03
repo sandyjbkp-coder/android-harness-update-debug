@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#006D6A" />
+    <title>AndroidHarness</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+      #root {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      h1 { color: #006D6A; }
+      .card {
+        padding: 16px;
+        background: #fff;
+        border-radius: 8px;
+        margin: 16px 0;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      button {
+        padding: 10px 20px;
+        margin: 8px 8px 8px 0;
+        background: #006D6A;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      button:hover { background: #005a58; }
+      button:disabled { background: #ccc; cursor: not-allowed; }
+      .response {
+        padding: 16px;
+        background: #e8f5e9;
+        border-radius: 8px;
+        margin-top: 16px;
+        font-family: monospace;
+        font-size: 14px;
+      }
+      .arch {
+        margin-top: 40px;
+        padding: 16px;
+        background: #fff3e0;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #5d4037;
+      }
+      .status {
+        margin: 8px 0;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      const { useState, useEffect } = React;
+      const { createRoot } = ReactDOM;
+
+      function App() {
+        const [deviceInfo, setDeviceInfo] = useState(null);
+        const [echoResult, setEchoResult] = useState(null);
+        const [bridgeReady, setBridgeReady] = useState(false);
+        const [isAndroid, setIsAndroid] = useState(false);
+
+        useEffect(() => {
+          const bridge = window.AndroidBridge;
+          if (bridge && typeof bridge.getDeviceInfo === 'function') {
+            setIsAndroid(true);
+            setBridgeReady(true);
+            try {
+              const info = bridge.getDeviceInfo();
+              setDeviceInfo(JSON.parse(info));
+            } catch (e) {
+              console.warn('Failed to get device info:', e);
+            }
+            window.addEventListener('android-bridge-ready', (event) => {
+              setBridgeReady(true);
+              console.log('AndroidBridge ready:', event.detail);
+            });
+          } else {
+            setIsAndroid(false);
+            setBridgeReady(true);
+          }
+        }, []);
+
+        const handleSendData = () => {
+          const bridge = window.AndroidBridge;
+          if (bridge && typeof bridge.sendData === 'function') {
+            const result = bridge.sendData('Hello from React');
+            setEchoResult(result);
+          } else {
+            setEchoResult('Mock: echo: Hello from React');
+          }
+        };
+
+        const handlePerformAction = () => {
+          const bridge = window.AndroidBridge;
+          if (bridge && typeof bridge.performAction === 'function') {
+            const result = bridge.performAction('test_action', JSON.stringify({ value: 42 }));
+            setEchoResult(result);
+          } else {
+            setEchoResult('Mock: result: test_action|{"value":42}');
+          }
+        };
+
+        return React.createElement('div', null,
+          React.createElement('h1', null, 'AndroidHarness'),
+          React.createElement('p', null, 'React frontend running in Android WebView'),
+          React.createElement('div', { className: 'card' },
+            React.createElement('h3', null, 'Bridge Status'),
+            React.createElement('p', null,
+              React.createElement('strong', null, 'Platform: '),
+              isAndroid ? 'Android WebView' : 'Browser (mock)', React.createElement('br'),
+              React.createElement('strong', null, 'AndroidBridge: '),
+              bridgeReady ? 'Ready' : 'Loading...'
+            ),
+            deviceInfo && React.createElement('div', { style: { marginTop: '12px', fontSize: '14px', color: '#666' } },
+              React.createElement('strong', null, 'Device Info: '), JSON.stringify(deviceInfo)
+            )
+          ),
+          React.createElement('div', null,
+            React.createElement('button', { onClick: handleSendData }, 'Send Data to Native'),
+            React.createElement('button', { onClick: handlePerformAction }, 'Perform Action')
+          ),
+          echoResult && React.createElement('div', { className: 'response' },
+            React.createElement('h3', null, 'Native Response'),
+            React.createElement('p', null, echoResult)
+          ),
+          React.createElement('div', { className: 'arch' },
+            React.createElement('strong', null, 'Architecture: '),
+            'React → AndroidBridge → Native Android',
+            React.createElement('br'),
+            React.createElement('strong', null, 'Transport: '), '@JavascriptInterface',
+            React.createElement('br'),
+            React.createElement('strong', null, 'Security: '), 'Input validation + method whitelisting'
+          )
+        );
+      }
+
+      const root = createRoot(document.getElementById('root'));
+      root.render(React.createElement(App));
+    </script>
+  </body>
+</html>
