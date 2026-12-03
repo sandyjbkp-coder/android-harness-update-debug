@@ -9,10 +9,7 @@ plugins {
 }
 
 allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
+    // Repositories are defined in settings.gradle.kts
 }
 
 tasks.register("clean", Delete::class) {
