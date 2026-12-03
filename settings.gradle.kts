@@ -12,6 +12,11 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
     }
+    versionCatalogs {
+        create("libs") {
+            from(file("gradle.properties"))
+        }
+    }
 }
 
 rootProject.name = "SampleApp"
