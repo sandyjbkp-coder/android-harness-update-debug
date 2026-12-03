@@ -28,21 +28,16 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Verify Gradle version
-        run: ./gradlew --version
-
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace 2>&1 | tail -30
 
-      - name: List APK files
-        run: find . -name "*.apk" -type f
+      - name: Find APK files
+        run: find app/build -name "*.apk" -type f 2>/dev/null || echo "No APK found"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         if: success()
         with:
           name: debug-apk
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            **/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
