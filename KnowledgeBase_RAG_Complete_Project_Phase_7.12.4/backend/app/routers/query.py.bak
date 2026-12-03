@@ -1,0 +1,85 @@
+"""Semantic search routes (SQLite-compatible, pure Python embeddings)"""
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List
+import math
+import json
+from app import schemas, models
+from app.database import get_db
+from app.routers.auth import get_current_user
+from app.services.document_processor import generate_embeddings, chunk_text, get_embedder, generate_embeddings_from_embedder
+
+router = APIRouter()
+
+
+def cosine_similarity(vec_a: list, vec_b: list) -> float:
+    """Compute cosine similarity between two vectors"""
+    if len(vec_a) != len(vec_b):
+        return 0.0
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = math.sqrt(sum(a * a for a in vec_a))
+    norm_b = math.sqrt(sum(b * b for b in vec_b))
+    if norm_a == 0 or norm_b == 0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+@router.post("/", response_model=schemas.QueryResponse)
+def semantic_search(
+    request: schemas.QueryRequest,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    # Fetch all chunks
+    chunks = db.query(models.DocumentChunk).all()
+
+    if not chunks:
+        return schemas.QueryResponse(query=request.query, results=[])
+
+    # Parse stored embeddings
+    chunk_embeddings = []
+    valid_chunks = []
+    for c in chunks:
+        if c.embedding_json:
+            try:
+                chunk_embeddings.append(json.loads(c.embedding_json))
+                valid_chunks.append(c)
+            except json.JSONDecodeError:
+                continue
+
+    if not chunk_embeddings:
+        return schemas.QueryResponse(query=request.query, results=[])
+
+    # Refit embedder on all chunk contents + query (ensure consistent vocabulary)
+    all_texts = [c.content for c in valid_chunks] + [request.query]
+    embedder = get_embedder()
+    embedder.fit(all_texts)
+    query_embedding = generate_embeddings_from_embedder(request.query, embedder)
+
+    # Recompute chunk embeddings with the same fitted embedder (consistent vocab)
+    chunk_embeddings = []
+    for c in valid_chunks:
+        chunk_embeddings.append(generate_embeddings_from_embedder(c.content, embedder))
+
+    # Compute cosine similarity
+    results = []
+    for chunk, chunk_embedding in zip(valid_chunks, chunk_embeddings):
+        similarity = cosine_similarity(query_embedding, chunk_embedding)
+        results.append(
+            schemas.ChunkResponse(
+                id=chunk.id,
+                document_id=chunk.document_id,
+                chunk_index=chunk.chunk_index,
+                content=chunk.content,
+                similarity=similarity,
+            )
+        )
+
+    # Sort by similarity descending and take top_k
+    results.sort(key=lambda x: x.similarity or 0, reverse=True)
+    results = results[: request.top_k]
+
+    return schemas.QueryResponse(
+        query=request.query,
+        results=results,
+    )
