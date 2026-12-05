@@ -38,3 +38,6 @@ Thumbs.db
 
 # Harness
 .harness/
+
+# Gradle cache
+.gradle/

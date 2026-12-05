@@ -5,6 +5,8 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+import org.gradle.api.tasks.Copy
+
 android {
     namespace = "com.aistudio.knowledgebase.vkrxpm"
     compileSdk = 34
@@ -115,18 +117,10 @@ apply(plugin = "com.google.gms.google-services")
  * Copy React web assets (web-dist/) into app/src/main/assets/web/
  * so WebViewAssetLoader can serve them via the "https://app.local/" base URL.
  */
-tasks.register("copyWebAssets", Copy) {
-    from("src/main/assets/web-dist")
+tasks.register<Copy>("copyWebAssets") {
+    from("../src/main/assets/web-dist")
     into("$projectDir/src/main/assets/web")
     doFirst {
         println("Copying web assets from web-dist to app assets")
     }
-}
-
-// Ensure copyWebAssets runs before processDebugResources / processReleaseResources
-tasks.named("processDebugResources") {
-    dependsOn("copyWebAssets")
-}
-tasks.named("processReleaseResources") {
-    dependsOn("copyWebAssets")
 }
