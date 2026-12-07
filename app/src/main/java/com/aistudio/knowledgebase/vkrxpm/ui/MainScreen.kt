@@ -55,7 +55,7 @@ fun MainScreen(
                 textAlign = TextAlign.Center
             )
 
-            when (uiState) {
+            when (val state = uiState) {
                 is UiState.Idle -> {
                     Button(onClick = { viewModel.fetchSampleData() }) {
                         Text("Fetch Sample Data", fontSize = 16.sp)
@@ -66,15 +66,15 @@ fun MainScreen(
                     Text("Loading...", fontSize = 16.sp)
                 }
                 is UiState.Success -> {
-                    SampleDataCard(data = uiState.data)
+                    SampleDataCard(data = state.data)
                     Button(onClick = { viewModel.reset() }) {
                         Text("Fetch Again", fontSize = 16.sp)
                     }
                 }
                 is UiState.Error -> {
                     ErrorCard(
-                        message = uiState.message,
-                        isRetryable = uiState.isRetryable,
+                        message = state.message,
+                        isRetryable = state.isRetryable,
                         onRetry = { viewModel.fetchSampleData() }
                     )
                 }

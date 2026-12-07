@@ -17,8 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.DesktopMac
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +50,7 @@ class MainActivity : ComponentActivity() {
                                     onClick = { viewLocal = !viewLocal }
                                 ) {
                                     Icon(
-                                        imageVector = if (viewLocal) DesktopMac else Computer,
+                                        imageVector = if (viewLocal) androidx.compose.material.icons.Icons.Outlined.DesktopMac else androidx.compose.material.icons.Icons.Outlined.Computer,
                                         contentDescription = if (viewLocal) "Compose" else "WebView"
                                     )
                                 }
