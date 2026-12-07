@@ -3,11 +3,13 @@ package com.aistudio.knowledgebase.vkrxpm.viewmodel
 import com.aistudio.knowledgebase.vkrxpm.data.model.SampleResponse
 import com.aistudio.knowledgebase.vkrxpm.data.repository.SampleRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestCoroutineDispatcher
 import kotlinx.coroutines.test.runBlockingTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito.mock
