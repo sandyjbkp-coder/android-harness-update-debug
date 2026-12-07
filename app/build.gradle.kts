@@ -124,7 +124,7 @@ apply(plugin = "com.google.gms.google-services")
  * so WebViewAssetLoader can serve them via the "https://app.local/" base URL.
  */
 tasks.register<Copy>("copyWebAssets") {
-    from("../src/main/assets/web-dist")
+    from("src/main/assets/web-dist")
     into("$projectDir/src/main/assets/web")
     doFirst {
         println("Copying web assets from web-dist to app assets")
