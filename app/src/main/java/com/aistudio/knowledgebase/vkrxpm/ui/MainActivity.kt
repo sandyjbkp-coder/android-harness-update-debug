@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.DesktopMac
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -50,7 +53,7 @@ class MainActivity : ComponentActivity() {
                                     onClick = { viewLocal = !viewLocal }
                                 ) {
                                     Icon(
-                                        imageVector = if (viewLocal) androidx.compose.material.icons.Icons.Outlined.DesktopMac else androidx.compose.material.icons.Icons.Outlined.Computer,
+                                        imageVector = if (viewLocal) Icons.Outlined.DesktopMac else Icons.Outlined.Computer,
                                         contentDescription = if (viewLocal) "Compose" else "WebView"
                                     )
                                 }
