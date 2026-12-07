@@ -22,19 +22,14 @@ import android.webkit.JavascriptInterface
 @RestrictTo(RestrictTo.Scope.LIBRARY)
 class AndroidBridge {
 
-    // Singleton instance
-    @Volatile
-    private var sInstance: AndroidBridge? = null
-
     companion object {
         @Volatile
         private var sBridge: AndroidBridge? = null
 
-        fun getInstance(): AndroidBridge = sInstance ?: AndroidBridge()
+        fun getInstance(): AndroidBridge = sBridge ?: AndroidBridge().also { sBridge = it }
 
         fun register(bridge: AndroidBridge) {
             sBridge = bridge
-            sInstance = bridge
         }
     }
 
@@ -138,7 +133,7 @@ class AndroidBridge {
     @Keep
     private fun log(message: String) {
         if (true) { // Log enabled by default
-            Log.d(logTag, "[$className] $message")
+            Log.d(logTag, "[${AndroidBridge::class.java.simpleName}] $message")
         }
     }
 

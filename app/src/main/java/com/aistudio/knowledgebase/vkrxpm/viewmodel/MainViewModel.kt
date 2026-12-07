@@ -6,6 +6,7 @@ import com.aistudio.knowledgebase.vkrxpm.data.error.ErrorHandler
 import com.aistudio.knowledgebase.vkrxpm.data.model.SampleResponse
 import com.aistudio.knowledgebase.vkrxpm.data.repository.SampleRepository
 import com.aistudio.knowledgebase.vkrxpm.data.repository.SampleRepositoryImpl
+import com.aistudio.knowledgebase.vkrxpm.data.repository.Result
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,10 +34,10 @@ class MainViewModel(
         viewModelScope.launch {
             repository.getSampleData().collect { result ->
                 when (result) {
-                    is SampleRepository.Result.Success -> {
+                    is Result.Success -> {
                         _uiState.value = UiState.Success(result.data)
                     }
-                    is SampleRepository.Result.Error -> {
+                    is Result.Error -> {
                         val userMessage = ErrorHandler.getUserMessage(result.exception)
                         val isRetryable = ErrorHandler.isRetryable(result.exception)
                         _uiState.value = UiState.Error(userMessage, isRetryable)
@@ -55,10 +56,10 @@ class MainViewModel(
         viewModelScope.launch {
             repository.getSampleDataAlt().collect { result ->
                 when (result) {
-                    is SampleRepository.Result.Success -> {
+                    is Result.Success -> {
                         _uiState.value = UiState.Success(result.data)
                     }
-                    is SampleRepository.Result.Error -> {
+                    is Result.Error -> {
                         val userMessage = ErrorHandler.getUserMessage(result.exception)
                         val isRetryable = ErrorHandler.isRetryable(result.exception)
                         _uiState.value = UiState.Error(userMessage, isRetryable)

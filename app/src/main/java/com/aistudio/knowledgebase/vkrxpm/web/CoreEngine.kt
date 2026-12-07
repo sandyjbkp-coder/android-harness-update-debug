@@ -22,8 +22,8 @@ class CoreEngine {
 
     companion object {
         const val TAG = "CoreEngine"
-        const val DEFAULT_TIMEOUT_MS = 30_000
-        const val RECONNECT_DELAY_MS = 5_000
+        const val DEFAULT_TIMEOUT_MS = 30_000L
+        const val RECONNECT_DELAY_MS = 5_000L
     }
 
     // Transport configuration
@@ -144,7 +144,7 @@ class CoreEngine {
     fun reconnect() {
         reconnectAttempts++
         if (reconnectAttempts <= maxReconnectAttempts) {
-            val delay = minOf(RECONNECT_DELAY_MS * (1 shl (reconnectAttempts - 1)), 60_000)
+            val delay = minOf(RECONNECT_DELAY_MS * (1L shl (reconnectAttempts - 1)), 60_000L)
             Log.i(TAG, "Reconnecting in ${delay}ms (attempt $reconnectAttempts)")
             handler.postDelayed({ connect() }, delay)
         } else {

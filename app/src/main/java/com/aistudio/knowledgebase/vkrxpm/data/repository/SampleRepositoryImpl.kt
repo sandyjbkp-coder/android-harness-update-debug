@@ -4,7 +4,7 @@ import com.aistudio.knowledgebase.vkrxpm.data.api.ApiClient
 import com.aistudio.knowledgebase.vkrxpm.data.model.SampleResponse
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emit
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Implementation of SampleRepository using the API client.
@@ -69,4 +69,4 @@ class NetworkException(cause: Exception) : Exception("Network error: ${cause.mes
 /**
  * Exception wrapper for unexpected errors.
  */
-class UnexpectedException(cause: Exception) : Exception("Unexpected error: ${cause.message}", cause)
+class UnexpectedException(cause: Throwable) : Exception("Unexpected error: ${cause.message}", cause)

@@ -15,7 +15,12 @@ import androidx.webkit.WebViewAssetLoader
  */
 class AppHtmlInjector private constructor(
     private val context: Context,
-    private val assetLoader: WebViewAssetLoader
+    private val assetLoader: WebViewAssetLoader,
+    private val enableCsp: Boolean,
+    private val allowedOrigins: List<String>,
+    private val allowedScripts: List<String>,
+    private val allowedStyles: List<String>,
+    private val customMetaTags: Map<String, String>
 ) {
 
     /**
@@ -60,7 +65,15 @@ class AppHtmlInjector private constructor(
                 .setDomain("app.local")
                 .build()
 
-            return AppHtmlInjector(context, assetLoader)
+            return AppHtmlInjector(
+                context = context,
+                assetLoader = assetLoader,
+                enableCsp = enableCsp,
+                allowedOrigins = allowedOrigins.toList(),
+                allowedScripts = allowedScripts.toList(),
+                allowedStyles = allowedStyles.toList(),
+                customMetaTags = customMetaTags.toMap()
+            )
         }
     }
 
@@ -81,7 +94,7 @@ class AppHtmlInjector private constructor(
      * @return HTML with injected security configuration
      */
     fun inject(htmlContent: String, bridgeInterfaceName: String = "AndroidBridge"): String {
-        val cspHeader = buildCspHeader()
+        val cspHeader = if (enableCsp) buildCspHeader() else ""
         val metaTags = buildMetaTags()
         val bridgeRegistration = buildBridgeRegistration(bridgeInterfaceName)
 
@@ -176,14 +189,14 @@ class AppHtmlInjector private constructor(
                 view: WebView?,
                 request: android.webkit.WebResourceRequest?
             ): android.webkit.WebResourceResponse? {
-                return assetLoader.shouldInterceptRequest(request!!)
+                return request?.let { assetLoader.shouldInterceptRequest(it.url) }
             }
 
             override fun shouldInterceptRequest(
                 view: WebView?,
                 url: String?
             ): android.webkit.WebResourceResponse? {
-                return assetLoader.shouldInterceptRequest(android.webkit.WebResourceRequestCompat.createForUrl(url!!))
+                return url?.let { assetLoader.shouldInterceptRequest(android.net.Uri.parse(it)) }
             }
         }
 

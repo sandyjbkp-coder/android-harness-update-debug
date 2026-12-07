@@ -99,10 +99,10 @@ object ErrorHandler {
      */
     fun getErrorCode(throwable: Throwable): String {
         return when (throwable) {
-            is NetworkException -> "NETWORK_${throwable.cause?.javaClass.simpleName ?: "UNKNOWN"}"
+            is NetworkException -> "NETWORK_${throwable.cause?.javaClass?.simpleName ?: "UNKNOWN"}"
             is ApiException -> "HTTP_${throwable.statusCode}"
             is EmptyResponseException -> "EMPTY_RESPONSE"
-            is UnexpectedException -> "UNEXPECTED_${throwable.cause?.javaClass.simpleName ?: "UNKNOWN"}"
+            is UnexpectedException -> "UNEXPECTED_${throwable.cause?.javaClass?.simpleName ?: "UNKNOWN"}"
             is SocketTimeoutException -> "TIMEOUT"
             is UnknownHostException -> "NO_HOST"
             is IOException -> "IO_ERROR"

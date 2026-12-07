@@ -5,7 +5,6 @@ import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody
-import okhttp3.internal.http.StatusLine
 import okio.Buffer
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -13,6 +12,9 @@ import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.min
+import kotlin.math.pow
+import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlin.random.Random
 
 /**
@@ -30,7 +32,7 @@ import kotlin.random.Random
  * - No infinite retries
  * - No secrets in logs
  */
-class RetryInterceptor private constructor(
+class RetryInterceptor internal constructor(
     private val maxAttempts: Int = 5,
     private val initialDelayMs: Long = 1000,
     private val maxDelayMs: Long = 32000,
@@ -157,7 +159,10 @@ class RetryInterceptor private constructor(
         } catch (nfe: NumberFormatException) {
             // Try parsing as HTTP date
             try {
-                val date = okhttp3.internal.http.HttpDate.parse(retryAfter)
+                val date = SimpleDateFormat(
+                    "EEE, dd MMM yyyy HH:mm:ss zzz",
+                    Locale.US
+                ).parse(retryAfter) ?: return 0
                 val now = System.currentTimeMillis()
                 val delay = date.time - now
                 if (delay > 0) {
@@ -181,8 +186,8 @@ class RetryInterceptor private constructor(
         if (!BuildConfig.DEBUG) return
 
         val url = request.url
-        val host = url.host()
-        val path = url.encodedPath()
+        val host = url.host
+        val path = url.encodedPath
         val statusStr = statusCode?.toString() ?: "N/A"
 
         // Safe logging - no sensitive headers, auth tokens, or request bodies

@@ -19,7 +19,9 @@ import androidx.webkit.WebViewClientCompat
  */
 class LocalAssetServer private constructor(
     private val context: Context,
-    private val assetLoader: WebViewAssetLoader
+    private val assetLoader: WebViewAssetLoader,
+    private val domain: String,
+    private val allowedDomains: Set<String>
 ) {
 
     /**
@@ -63,7 +65,7 @@ class LocalAssetServer private constructor(
             assetLoaderBuilder.setDomain(domain)
 
             val assetLoader = assetLoaderBuilder.build()
-            return LocalAssetServer(context, assetLoader)
+            return LocalAssetServer(context, assetLoader, domain, allowedDomains.toSet())
         }
     }
 
@@ -94,16 +96,14 @@ class LocalAssetServer private constructor(
                 view: WebView?,
                 request: android.webkit.WebResourceRequest?
             ): WebResourceResponse? {
-                return assetLoader.shouldInterceptRequest(request!!)
+                return request?.let { assetLoader.shouldInterceptRequest(it.url) }
             }
 
             override fun shouldInterceptRequest(
                 view: WebView?,
                 url: String?
             ): WebResourceResponse? {
-                return assetLoader.shouldInterceptRequest(
-                    androidx.webkit.WebResourceRequestCompat.createForUrl(url!!)
-                )
+                return url?.let { assetLoader.shouldInterceptRequest(android.net.Uri.parse(it)) }
             }
         }
     }
@@ -112,7 +112,8 @@ class LocalAssetServer private constructor(
      * Checks if a URL should be handled by this asset server.
      */
     fun handlesUrl(url: String): Boolean {
-        return allowedDomains.any { url.contains(it) } || url.startsWith("https://$domain/")
+        return allowedDomains.any { allowedDomain -> url.contains(allowedDomain) } ||
+            url.startsWith("https://$domain/")
     }
 
     /**
