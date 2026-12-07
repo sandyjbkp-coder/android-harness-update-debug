@@ -1,4 +1,4 @@
-package com.aistudio.knowledgebase.vkrxpm.data.retry
+package com.aistudio.knowledgebase.vkrxpm.data.api
 
 import com.aistudio.knowledgebase.vkrxpm.data.api.RetryInterceptor
 import kotlinx.coroutines.delay
