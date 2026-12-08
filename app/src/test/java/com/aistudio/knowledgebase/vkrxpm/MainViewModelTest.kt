@@ -4,6 +4,7 @@ import com.aistudio.knowledgebase.vkrxpm.data.model.SampleResponse
 import com.aistudio.knowledgebase.vkrxpm.data.repository.SampleRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,9 +52,9 @@ class MainViewModelTest {
 
         viewModel.fetchSampleData()
 
-        // Collect first few states
+        // Collect first few states from the StateFlow by converting to Flow
         val states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
 
         assertEquals(3, states.size)
         assertTrue("First should be Loading", states[0] is UiState.Loading)
@@ -72,7 +73,7 @@ class MainViewModelTest {
         viewModel.fetchSampleData()
 
         val states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
 
         assertTrue("First should be Loading", states[0] is UiState.Loading)
         assertTrue("Second should be Error", states[1] is UiState.Error)
@@ -93,7 +94,7 @@ class MainViewModelTest {
         viewModel.fetchSampleData()
 
         val states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
 
         assertTrue("First should be Loading", states[0] is UiState.Loading)
         assertTrue("Second should be Error", states[1] is UiState.Error)
@@ -113,7 +114,7 @@ class MainViewModelTest {
         viewModel.fetchSampleData()
 
         val states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
 
         assertTrue("First should be Loading", states[0] is UiState.Loading)
         assertTrue("Second should be Error", states[1] is UiState.Error)
@@ -133,7 +134,7 @@ class MainViewModelTest {
         viewModel.fetchSampleData()
 
         val states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
 
         assertTrue("First should be Loading", states[0] is UiState.Loading)
         assertTrue("Second should be Error", states[1] is UiState.Error)
@@ -153,7 +154,7 @@ class MainViewModelTest {
         viewModel.fetchSampleData()
 
         val states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
 
         assertTrue("First should be Loading", states[0] is UiState.Loading)
         assertTrue("Second should be Error", states[1] is UiState.Error)
@@ -172,7 +173,7 @@ class MainViewModelTest {
         viewModel.fetchSampleDataAlt()
 
         val states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
 
         assertTrue("First should be Loading", states[0] is UiState.Loading)
         assertTrue("Second should be Success", states[1] is UiState.Success)
@@ -191,14 +192,14 @@ class MainViewModelTest {
         viewModel.fetchSampleData()
 
         var states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
 
         assertTrue("Should reach Success", states.any { it is UiState.Success })
 
         viewModel.reset()
 
         states = mutableListOf()
-        viewModel.uiState.take(2).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(2).collect { states.add(it) }
 
         assertTrue("Should return to Idle", states.any { it is UiState.Idle })
     }
@@ -221,7 +222,7 @@ class MainViewModelTest {
         // First fetch
         viewModel.fetchSampleData()
         var states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
         assertTrue(states.any { it is UiState.Success })
         val success1 = states.first { it is UiState.Success } as UiState.Success
         assertEquals(data1, success1.data)
@@ -229,7 +230,7 @@ class MainViewModelTest {
         // Second fetch
         viewModel.fetchSampleData()
         states = mutableListOf()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
         assertTrue(states.any { it is UiState.Success })
         val success2 = states.first { it is UiState.Success } as UiState.Success
         assertEquals(data2, success2.data)
@@ -255,7 +256,7 @@ class MainViewModelTest {
         // First fetch - success
         viewModel.fetchSampleData()
         var states = mutableListOf<UiState>()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
         assertTrue(states.any { it is UiState.Success })
         val success1 = states.first { it is UiState.Success } as UiState.Success
         assertEquals(data1, success1.data)
@@ -263,7 +264,7 @@ class MainViewModelTest {
         // Second fetch - error
         viewModel.fetchSampleData()
         states = mutableListOf()
-        viewModel.uiState.take(3).collect { states.add(it) }
+        viewModel.uiState.asFlow().take(3).collect { states.add(it) }
         assertTrue(states.any { it is UiState.Error })
         val error = states.first { it is UiState.Error } as UiState.Error
         assertTrue(error.isRetryable)
