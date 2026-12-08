@@ -1,10 +1,7 @@
 package com.aistudio.knowledgebase.vkrxpm.data.api
 
 import com.aistudio.knowledgebase.vkrxpm.data.api.RetryInterceptor
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.TestCoroutineDispatcher
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import okhttp3.Headers
 import okhttp3.MediaType
 import okhttp3.OkHttpClient
@@ -35,16 +32,15 @@ import java.util.concurrent.TimeUnit
  */
 class RetryPolicyTest {
 
-    private val dispatcher = TestCoroutineDispatcher()
-    private val mockClient = mock(OkHttpClient::class.java)
+    private lateinit var mockClient: OkHttpClient
 
     @Before
     fun setup() {
-        // Use test dispatcher for deterministic delay testing
+        mockClient = mock(OkHttpClient::class.java)
     }
 
     @Test
-    fun `retry on 429 status code`() = runBlockingTest {
+    fun `retry on 429 status code`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -68,7 +64,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `retry on 503 status code`() = runBlockingTest {
+    fun `retry on 503 status code`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -90,7 +86,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `retry on network timeout exception`() = runBlockingTest {
+    fun `retry on network timeout exception`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -111,7 +107,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `retry on UnknownHostException`() = runBlockingTest {
+    fun `retry on UnknownHostException`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -132,7 +128,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `retry on IOException`() = runBlockingTest {
+    fun `retry on IOException`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -153,7 +149,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `do not retry on 400 Bad Request`() = runBlockingTest {
+    fun `do not retry on 400 Bad Request`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -174,7 +170,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `do not retry on 401 Unauthorized`() = runBlockingTest {
+    fun `do not retry on 401 Unauthorized`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -195,7 +191,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `do not retry on 403 Forbidden`() = runBlockingTest {
+    fun `do not retry on 403 Forbidden`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -216,7 +212,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `do not retry on 404 Not Found`() = runBlockingTest {
+    fun `do not retry on 404 Not Found`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -237,7 +233,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `do not retry on 422 Unprocessable Entity`() = runBlockingTest {
+    fun `do not retry on 422 Unprocessable Entity`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -258,7 +254,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `honor Retry-After header in seconds`() = runBlockingTest {
+    fun `honor Retry-After header in seconds`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -285,7 +281,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `max retry limit is 5 attempts`() = runBlockingTest {
+    fun `max retry limit is 5 attempts`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -314,7 +310,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `exponential backoff increases delay`() = runBlockingTest {
+    fun `exponential backoff increases delay`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -347,7 +343,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `cap delay at max 32 seconds`() = runBlockingTest {
+    fun `cap delay at max 32 seconds`() = runTest {
         val builder = RetryInterceptor.RetryInterceptorBuilder()
             .maxAttempts(5)
             .initialDelayMs(1000)
@@ -384,7 +380,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `final failure preserves original error`() = runBlockingTest {
+    fun `final failure preserves original error`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 
@@ -406,7 +402,7 @@ class RetryPolicyTest {
     }
 
     @Test
-    fun `final failure throws on non-retryable exception after max attempts`() = runBlockingTest {
+    fun `final failure throws on non-retryable exception after max attempts`() = runTest {
         val interceptor = RetryInterceptor.create()
         val request = Request.Builder().url("https://example.com/test").build()
 

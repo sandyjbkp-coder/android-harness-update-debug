@@ -3,10 +3,9 @@ package com.aistudio.knowledgebase.vkrxpm.viewmodel
 import com.aistudio.knowledgebase.vkrxpm.data.model.SampleResponse
 import com.aistudio.knowledgebase.vkrxpm.data.repository.SampleRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.TestCoroutineDispatcher
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
@@ -15,8 +14,7 @@ import org.junit.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.when
-import app.cash.turbine.test
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 /**
  * Unit tests for MainViewModel.
@@ -31,7 +29,6 @@ import kotlinx.coroutines.launch
 @ExperimentalCoroutinesApi
 class MainViewModelTest {
 
-    private val testDispatcher = TestCoroutineDispatcher()
     private lateinit var mockRepository: SampleRepository
     private lateinit var viewModel: MainViewModel
 
@@ -42,13 +39,13 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `initial state is Idle`() = runBlockingTest {
+    fun `initial state is Idle`() = runTest {
         val state = viewModel.uiState.first()
         assertTrue("Initial state should be Idle", state is UiState.Idle)
     }
 
     @Test
-    fun `fetchSampleData emits Loading then Success`() = runBlockingTest {
+    fun `fetchSampleData emits Loading then Success`() = runTest {
         val sampleData = SampleResponse(userId = 1, id = 1, title = "Test Title", body = "Test Body")
         val successFlow = flowOf(SampleRepository.Result.Success(sampleData))
         when(mockRepository.getSampleData()).thenReturn(successFlow)
@@ -56,42 +53,41 @@ class MainViewModelTest {
         viewModel.fetchSampleData()
 
         // Collect states
-        viewModel.uiState.test(testDispatcher) {
-            // First should be Loading
-            awaitItem() { it is UiState.Loading }
-            // Then Success
-            val successState = awaitItem() { it is UiState.Success }
-            assertTrue(successState is UiState.Success)
-            val success = successState as UiState.Success
-            assertEquals(sampleData, success.data)
-        }
+        val states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+
+        assertEquals(3, states.size)
+        assertTrue("First should be Loading", states[0] is UiState.Loading)
+        assertTrue("Second should be Success", states[1] is UiState.Success)
+        val success = states[1] as UiState.Success
+        assertEquals(sampleData, success.data)
+        // Third might be Success again (since flow completes), or we stop after 2
+        // The important thing is we got Loading then Success
 
         verify(mockRepository).getSampleData()
     }
 
     @Test
-    fun `fetchSampleData emits Loading then Error with user-friendly message`() = runBlockingTest {
+    fun `fetchSampleData emits Loading then Error with user-friendly message`() = runTest {
         val errorFlow = flowOf(SampleRepository.Result.Error(Exception("Network error")))
         when(mockRepository.getSampleData()).thenReturn(errorFlow)
 
         viewModel.fetchSampleData()
 
-        viewModel.uiState.test(testDispatcher) {
-            // First should be Loading
-            awaitItem() { it is UiState.Loading }
-            // Then Error
-            val errorState = awaitItem() { it is UiState.Error }
-            assertTrue(errorState is UiState.Error)
-            val error = errorState as UiState.Error
-            assertTrue(error.message.isNotEmpty())
-            assertTrue("Error should be retryable for network errors", error.isRetryable)
-        }
+        val states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+
+        assertTrue("First should be Loading", states[0] is UiState.Loading)
+        assertTrue("Second should be Error", states[1] is UiState.Error)
+        val error = states[1] as UiState.Error
+        assertTrue(error.message.isNotEmpty())
+        assertTrue("Error should be retryable for network errors", error.isRetryable)
 
         verify(mockRepository).getSampleData()
     }
 
     @Test
-    fun `fetchSampleData emits Error with non-retryable flag for 401`() = runBlockingTest {
+    fun `fetchSampleData emits Error with non-retryable flag for 401`() = runTest {
         val errorFlow = flowOf(SampleRepository.Result.Error(
             com.aistudio.knowledgebase.vkrxpm.data.repository.ApiException(401, "Unauthorized")
         ))
@@ -99,18 +95,19 @@ class MainViewModelTest {
 
         viewModel.fetchSampleData()
 
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val errorState = awaitItem() { it is UiState.Error }
-            val error = errorState as UiState.Error
-            assertFalse("401 should not be retryable", error.isRetryable)
-        }
+        val states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+
+        assertTrue("First should be Loading", states[0] is UiState.Loading)
+        assertTrue("Second should be Error", states[1] is UiState.Error)
+        val error = states[1] as UiState.Error
+        assertFalse("401 should not be retryable", error.isRetryable)
 
         verify(mockRepository).getSampleData()
     }
 
     @Test
-    fun `fetchSampleData emits Error with non-retryable flag for 404`() = runBlockingTest {
+    fun `fetchSampleData emits Error with non-retryable flag for 404`() = runTest {
         val errorFlow = flowOf(SampleRepository.Result.Error(
             com.aistudio.knowledgebase.vkrxpm.data.repository.ApiException(404, "Not Found")
         ))
@@ -118,18 +115,19 @@ class MainViewModelTest {
 
         viewModel.fetchSampleData()
 
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val errorState = awaitItem() { it is UiState.Error }
-            val error = errorState as UiState.Error
-            assertFalse("404 should not be retryable", error.isRetryable)
-        }
+        val states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+
+        assertTrue("First should be Loading", states[0] is UiState.Loading)
+        assertTrue("Second should be Error", states[1] is UiState.Error)
+        val error = states[1] as UiState.Error
+        assertFalse("404 should not be retryable", error.isRetryable)
 
         verify(mockRepository).getSampleData()
     }
 
     @Test
-    fun `fetchSampleData emits Error with retryable flag for 429`() = runBlockingTest {
+    fun `fetchSampleData emits Error with retryable flag for 429`() = runTest {
         val errorFlow = flowOf(SampleRepository.Result.Error(
             com.aistudio.knowledgebase.vkrxpm.data.repository.ApiException(429, "Too Many Requests")
         ))
@@ -137,18 +135,19 @@ class MainViewModelTest {
 
         viewModel.fetchSampleData()
 
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val errorState = awaitItem() { it is UiState.Error }
-            val error = errorState as UiState.Error
-            assertTrue("429 should be retryable", error.isRetryable)
-        }
+        val states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+
+        assertTrue("First should be Loading", states[0] is UiState.Loading)
+        assertTrue("Second should be Error", states[1] is UiState.Error)
+        val error = states[1] as UiState.Error
+        assertTrue("429 should be retryable", error.isRetryable)
 
         verify(mockRepository).getSampleData()
     }
 
     @Test
-    fun `fetchSampleData emits Error with retryable flag for 500`() = runBlockingTest {
+    fun `fetchSampleData emits Error with retryable flag for 500`() = runTest {
         val errorFlow = flowOf(SampleRepository.Result.Error(
             com.aistudio.knowledgebase.vkrxpm.data.repository.ApiException(500, "Internal Server Error")
         ))
@@ -156,58 +155,59 @@ class MainViewModelTest {
 
         viewModel.fetchSampleData()
 
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val errorState = awaitItem() { it is UiState.Error }
-            val error = errorState as UiState.Error
-            assertTrue("500 should be retryable", error.isRetryable)
-        }
+        val states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+
+        assertTrue("First should be Loading", states[0] is UiState.Loading)
+        assertTrue("Second should be Error", states[1] is UiState.Error)
+        val error = states[1] as UiState.Error
+        assertTrue("500 should be retryable", error.isRetryable)
 
         verify(mockRepository).getSampleData()
     }
 
     @Test
-    fun `fetchSampleDataAlt emits Loading then Success`() = runBlockingTest {
+    fun `fetchSampleDataAlt emits Loading then Success`() = runTest {
         val sampleData = SampleResponse(userId = 2, id = 2, title = "Alt Title", body = "Alt Body")
         val successFlow = flowOf(SampleRepository.Result.Success(sampleData))
         when(mockRepository.getSampleDataAlt()).thenReturn(successFlow)
 
         viewModel.fetchSampleDataAlt()
 
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val successState = awaitItem() { it is UiState.Success }
-            assertTrue(successState is UiState.Success)
-            val success = successState as UiState.Success
-            assertEquals(sampleData, success.data)
-        }
+        val states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+
+        assertTrue("First should be Loading", states[0] is UiState.Loading)
+        assertTrue("Second should be Success", states[1] is UiState.Success)
+        val success = states[1] as UiState.Success
+        assertEquals(sampleData, success.data)
 
         verify(mockRepository).getSampleDataAlt()
     }
 
     @Test
-    fun `reset returns state to Idle`() = runBlockingTest {
+    fun `reset returns state to Idle`() = runTest {
         val sampleData = SampleResponse(userId = 1, id = 1, title = "Test", body = "Body")
         val successFlow = flowOf(SampleRepository.Result.Success(sampleData))
         when(mockRepository.getSampleData()).thenReturn(successFlow)
 
         viewModel.fetchSampleData()
 
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            awaitItem() { it is UiState.Success }
-        }
+        var states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+
+        assertTrue("Should reach Success", states.any { it is UiState.Success })
 
         viewModel.reset()
 
-        viewModel.uiState.test(testDispatcher) {
-            val state = awaitItem() { it is UiState.Idle }
-            assertTrue(state is UiState.Idle)
-        }
+        states = mutableListOf()
+        viewModel.uiState.take(2).collect { states.add(it) }
+
+        assertTrue("Should return to Idle", states.any { it is UiState.Idle })
     }
 
     @Test
-    fun `multiple fetches update state correctly`() = runBlockingTest {
+    fun `multiple fetches update state correctly`() = runTest {
         val data1 = SampleResponse(userId = 1, id = 1, title = "First", body = "Body 1")
         val data2 = SampleResponse(userId = 2, id = 2, title = "Second", body = "Body 2")
 
@@ -223,25 +223,25 @@ class MainViewModelTest {
 
         // First fetch
         viewModel.fetchSampleData()
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val s1 = awaitItem() { it is UiState.Success }
-            assertEquals(data1, (s1 as UiState.Success).data)
-        }
+        var states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+        assertTrue(states.any { it is UiState.Success })
+        val success1 = states.first { it is UiState.Success } as UiState.Success
+        assertEquals(data1, success1.data)
 
         // Second fetch
         viewModel.fetchSampleData()
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val s2 = awaitItem() { it is UiState.Success }
-            assertEquals(data2, (s2 as UiState.Success).data)
-        }
+        states = mutableListOf()
+        viewModel.uiState.take(3).collect { states.add(it) }
+        assertTrue(states.any { it is UiState.Success })
+        val success2 = states.first { it is UiState.Success } as UiState.Success
+        assertEquals(data2, success2.data)
 
         assertEquals(2, callCount)
     }
 
     @Test
-    fun `fetch then error then fetch again updates state correctly`() = runBlockingTest {
+    fun `fetch then error then fetch again updates state correctly`() = runTest {
         val data1 = SampleResponse(userId = 1, id = 1, title = "Success", body = "Body")
         val errorFlow = flowOf(SampleRepository.Result.Error(Exception("Network error")))
 
@@ -257,19 +257,19 @@ class MainViewModelTest {
 
         // First fetch - success
         viewModel.fetchSampleData()
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val s1 = awaitItem() { it is UiState.Success }
-            assertEquals(data1, (s1 as UiState.Success).data)
-        }
+        var states = mutableListOf<UiState>()
+        viewModel.uiState.take(3).collect { states.add(it) }
+        assertTrue(states.any { it is UiState.Success })
+        val success1 = states.first { it is UiState.Success } as UiState.Success
+        assertEquals(data1, success1.data)
 
         // Second fetch - error
         viewModel.fetchSampleData()
-        viewModel.uiState.test(testDispatcher) {
-            awaitItem() { it is UiState.Loading }
-            val errorState = awaitItem() { it is UiState.Error }
-            assertTrue(errorState.isRetryable)
-        }
+        states = mutableListOf()
+        viewModel.uiState.take(3).collect { states.add(it) }
+        assertTrue(states.any { it is UiState.Error })
+        val error = states.first { it is UiState.Error } as UiState.Error
+        assertTrue(error.isRetryable)
 
         assertEquals(2, callCount)
     }

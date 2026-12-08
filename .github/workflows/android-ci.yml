@@ -45,9 +45,8 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
-      # Unit tests currently have compilation issues (unresolved references, type mismatches)
-      # - name: Run unit tests
-      #   run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
