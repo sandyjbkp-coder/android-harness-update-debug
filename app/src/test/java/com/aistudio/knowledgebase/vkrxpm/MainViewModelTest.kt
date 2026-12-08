@@ -4,7 +4,6 @@ import com.aistudio.knowledgebase.vkrxpm.data.model.SampleResponse
 import com.aistudio.knowledgebase.vkrxpm.data.repository.SampleRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,7 +51,7 @@ class MainViewModelTest {
 
         viewModel.fetchSampleData()
 
-        // Collect states
+        // Collect first few states
         val states = mutableListOf<UiState>()
         viewModel.uiState.take(3).collect { states.add(it) }
 
@@ -61,8 +60,6 @@ class MainViewModelTest {
         assertTrue("Second should be Success", states[1] is UiState.Success)
         val success = states[1] as UiState.Success
         assertEquals(sampleData, success.data)
-        // Third might be Success again (since flow completes), or we stop after 2
-        // The important thing is we got Loading then Success
 
         verify(mockRepository).getSampleData()
     }
